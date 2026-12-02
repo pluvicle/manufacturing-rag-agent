@@ -1,0 +1,6 @@
+.venv/
+.env
+__pycache__/
+.chroma/
+/business.sqlite3*
+.pytest_cache/

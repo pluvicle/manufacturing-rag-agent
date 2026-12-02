@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>设备运维 API 联调</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; background: #f4f6f9; color: #18253b; font: 16px/1.6 system-ui, sans-serif }
+main { width: min(720px, 100%); margin: 48px auto; padding: 0 20px }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap }
+h1 { font-size: 28px; margin: 0 }
+h2 { font-size: 18px; margin: 0 0 12px }
+section { margin-top: 20px; padding: 20px; background: white; border: 1px solid #dce2ea; border-radius: 12px }
+textarea, pre { width: 100%; padding: 12px; border: 1px solid #dce2ea; border-radius: 8px; background: #f7f9fc; color: inherit; white-space: pre-wrap; overflow-wrap: anywhere }
+textarea { min-height: 110px; resize: vertical }
+button { border: 0; border-radius: 8px; padding: 9px 16px; background: #214db5; color: white; font: inherit; cursor: pointer }
+button:disabled { opacity: .65; cursor: wait }
+a { color: #214db5 }
+</style>
+<main>
+<header><h1>设备运维 API 联调</h1><a href="/docs">完整接口文档</a></header>
+<section>
+<form id="request">
+<h2><label for="payload">请求体</label> · <code>POST /chat</code></h2>
+<textarea id="payload" spellcheck="false">{
+  "question": "E17 在 2026 年 11 月实际发生了几次故障？"
+}</textarea>
+<button id="send">发送请求</button>
+</form>
+</section>
+<section>
+<h2>响应</h2>
+<p id="status" role="status">等待发送</p>
+<pre id="response" hidden></pre>
+</section>
+</main>
+<script>
+const form = document.querySelector('#request');
+const payload = document.querySelector('#payload');
+const send = document.querySelector('#send');
+const status = document.querySelector('#status');
+const response = document.querySelector('#response');
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  send.disabled = true;
+  status.textContent = '请求处理中…';
+  response.hidden = true;
+  try {
+    const result = await fetch('/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: payload.value,
+    });
+    status.textContent = 'HTTP ' + result.status;
+    const body = await result.text();
+    response.textContent = result.headers.get('content-type')?.includes('application/json')
+      ? JSON.stringify(JSON.parse(body), null, 2)
+      : body;
+    response.hidden = false;
+  } catch (error) {
+    status.textContent = '无法读取响应';
+    response.textContent = error.message;
+    response.hidden = false;
+  } finally {
+    send.disabled = false;
+  }
+});
+</script>
+</html>

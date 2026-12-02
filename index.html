@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>设备运维智能问答</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; background: #eef3f2; color: #172e30; font: 16px/1.65 system-ui, sans-serif }
+main { max-width: 760px; margin: 52px auto; padding: 0 20px }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap }
+h1 { margin: 0; font-size: clamp(26px, 5vw, 38px); letter-spacing: -.035em }
+h2 { font-size: 20px; margin: 0 0 12px }
+h3 { font-size: 16px }
+a { color: #225c55 }
+section { background: #fff; border: 1px solid #d5e2df; border-radius: 16px; margin-top: 20px; padding: clamp(16px, 4vw, 28px) }
+p { margin: 8px 0 }
+.note { color: #4b6362; font-size: 14px }
+textarea { width: 100%; display: block; min-height: 110px; padding: 12px; margin: 8px 0 12px; resize: vertical; border: 1px solid #8da9a3; border-radius: 8px; font: inherit }
+button { border: 1px solid transparent; border-radius: 8px; padding: 8px 14px; background: #145c51; color: white; font: inherit; cursor: pointer }
+button:disabled { opacity: .6; cursor: wait }
+.examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px }
+.examples button { text-align: left; background: #eef5f3; color: #22554d; font-size: 14px }
+#answer { white-space: pre-wrap; overflow-wrap: anywhere }
+</style>
+</head>
+<body>
+<main>
+<header><h1>设备运维智能问答</h1><a href="/playground">API 联调</a></header>
+<p>查询设备故障统计与维护规程。</p>
+<p class="note">当前使用模拟台账和维护文档。</p>
+<section>
+<form id="query">
+<label for="question">运维问题</label>
+<textarea id="question" placeholder="输入设备编号、时间范围或故障现象" required maxlength="1000"></textarea>
+<button id="submit">查询</button>
+<div class="examples" aria-label="示例问题">
+<button type="button">E17 在 2026 年 11 月发生了几次故障？</button>
+<button type="button">E17 出现异常振动时，应记录什么？</button>
+</div>
+</form>
+</section>
+<section id="result" hidden>
+<h2>查询结果</h2>
+<p id="answer" role="status"></p>
+<div id="evidence" hidden>
+<h3>文档依据</h3>
+<ul id="sources"></ul>
+</div>
+</section>
+</main>
+<script>
+const form = document.querySelector('#query');
+const question = document.querySelector('#question');
+const submit = document.querySelector('#submit');
+const result = document.querySelector('#result');
+const answer = document.querySelector('#answer');
+const evidence = document.querySelector('#evidence');
+const sources = document.querySelector('#sources');
+
+for (const example of document.querySelectorAll('.examples button')) {
+  example.addEventListener('click', () => {
+    question.value = example.textContent;
+    question.focus();
+  });
+}
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const value = question.value.trim();
+  result.hidden = false;
+  evidence.hidden = true;
+  sources.replaceChildren();
+  if (!value) {
+    answer.textContent = '请输入运维问题。';
+    question.focus();
+    return;
+  }
+
+  submit.disabled = true;
+  answer.textContent = '正在查询…';
+  try {
+    const response = await fetch('/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: value }),
+    });
+    if (!response.ok) {
+      answer.textContent = response.status === 504
+        ? '查询超时。原问题已保留，可以再次点击查询。'
+        : '暂时无法完成查询。原问题已保留，请稍后重试。';
+      return;
+    }
+
+    const data = await response.json();
+    answer.textContent = data.answer;
+    for (const source of data.sources) {
+      const item = document.createElement('li');
+      item.textContent = [source.reference, source.source, source.section].filter(Boolean).join(' · ');
+      sources.append(item);
+    }
+    evidence.hidden = sources.childElementCount === 0;
+  } catch {
+    answer.textContent = '连接中断。原问题已保留，请检查连接后重试。';
+  } finally {
+    submit.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

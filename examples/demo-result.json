@@ -1,0 +1,32 @@
+{
+  "question": "E17 在 2026 年 11 月坏了几次？如果出现异常振动，应该记录什么？",
+  "model": "gemini-3.5-flash-lite",
+  "answer": "在 2026 年 11 月，设备 E17 一共坏了 3 次 [来自数据库统计]。\n\n如果出现异常振动，应该记录**异常出现的时间**和**观察到的现象**，并通知维护班组 [K2-1]。",
+  "sources": [
+    {
+      "reference": "K2-1",
+      "source": "e17-maintenance.md",
+      "section": "E17 出现异常时的记录"
+    }
+  ],
+  "tool_results": [
+    {
+      "tool": "query_database",
+      "intent": "查询设备E17在2026年11月发生的故障次数",
+      "sql": "SELECT COUNT(*) AS fault_count FROM fault_records WHERE equipment_id = 'E17' AND occurred_at >= '2026-11-01' AND occurred_at < '2026-12-01'",
+      "columns": [
+        "fault_count"
+      ],
+      "rows": [
+        [
+          3
+        ]
+      ]
+    },
+    {
+      "tool": "search_knowledge",
+      "top_source": "e17-maintenance.md",
+      "top_section": "E17 出现异常时的记录"
+    }
+  ]
+}
